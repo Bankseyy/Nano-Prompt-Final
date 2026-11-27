@@ -375,10 +375,25 @@ body.scratch-mode #librarySearch,body.scratch-mode .prompt-nav{opacity:.6}
 }
 
 
+
+:root{--studio-tabs-height:56px}
+.studio-tabs{position:sticky;top:0;z-index:5;display:flex;align-items:stretch;gap:6px;height:var(--studio-tabs-height);padding:0 18px;background:#15161a;border-bottom:1px solid var(--border)}
+.studio-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font-size:13px;font-weight:650;padding:0 14px}
+.studio-tabs button:hover{color:var(--text)}
+.studio-tabs button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--accent)}
+.studio-tabs button:focus-visible{outline-offset:-4px}
+.app-shell{min-height:calc(100vh - var(--studio-tabs-height))}
+.app-shell[hidden],#kitswap-panel[hidden]{display:none}
+#kitswap-frame{display:block;width:100%;height:calc(100dvh - var(--studio-tabs-height));border:0}
+@media(min-width:761px){.sidebar{top:var(--studio-tabs-height);height:calc(100dvh - var(--studio-tabs-height))}}
 </style>
 </head>
 <body>
-<div class="app-shell">
+<div class="studio-tabs" role="tablist" aria-label="Studio">
+ <button id="nano-tab" role="tab" type="button" aria-selected="true" aria-controls="nano-panel">Nano Prompt Studio</button>
+ <button id="kitswap-tab" role="tab" type="button" aria-selected="false" aria-controls="kitswap-panel" tabindex="-1">Kitswap Studio</button>
+</div>
+<div class="app-shell" id="nano-panel" role="tabpanel" aria-labelledby="nano-tab">
  <aside class="sidebar">
   <a class="brand" href="./"><span class="brand-icon">N</span><span>Nano<span class="brand-sub">PROMPT STUDIO</span></span></a>
   <div class="workspace-switch"><button id="libraryModeBtn" class="active">Template library</button><button id="scratchModeBtn">Temporary prompt <span>+</span></button></div>
@@ -1739,6 +1754,46 @@ document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&e
 output.addEventListener("input",()=>{charCount.textContent=output.value.length+" chars";});
 sortMode.value = ui.sortMode;
 boot();
+</script>
+
+<div id="kitswap-panel" role="tabpanel" aria-labelledby="kitswap-tab" hidden>
+ <iframe id="kitswap-frame" title="Kitswap Studio" allow="clipboard-write" data-src="./kitswap/index.html#embedded"></iframe>
+</div>
+<script>
+(() => {
+  const tabs = Array.from(document.querySelectorAll(".studio-tabs [role=tab]"));
+  const frame = document.getElementById("kitswap-frame");
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute("aria-controls")));
+
+  function syncStudioTab() {
+    const current = location.hash === "#kitswap" ? 1 : 0;
+    tabs.forEach((tab, index) => {
+      const selected = index === current;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      panels[index].hidden = !selected;
+    });
+    if (current === 1 && !frame.hasAttribute("src")) frame.src = frame.dataset.src;
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => {
+      const hash = index === 1 ? "#kitswap" : "#nano";
+      if (hash !== location.hash) history.pushState(null, "", hash);
+      syncStudioTab();
+    });
+    tab.addEventListener("keydown", event => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (index + 1) % tabs.length;
+      tabs[next].focus();
+      tabs[next].click();
+    });
+  });
+  window.addEventListener("popstate", syncStudioTab);
+  window.addEventListener("hashchange", syncStudioTab);
+  syncStudioTab();
+})();
 </script>
 </body>
 </html>

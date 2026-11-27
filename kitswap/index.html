@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111411">
+<title>Kitswap Studio</title>
+<style>
+:root {
+  color-scheme: dark;
+  --page: #111411;
+  --surface: #191e19;
+  --raised: #222822;
+  --line: #343d34;
+  --muted: #a9b6aa;
+  --text: #f2f6ed;
+  --green: #c6f76a;
+  --error: #ffaaaa;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { background: var(--page); color: var(--text); margin: 0; }
+button, select, input, textarea { font: inherit; }
+button, .button, select, input[type=text] {
+  color: inherit; background: var(--raised); border: 1px solid var(--line); border-radius: .55rem;
+}
+button, .button { min-height: 2.65rem; padding: .56rem .82rem; cursor: pointer; font-weight: 650; }
+button:hover:enabled, .button:hover { border-color: var(--green); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+a { color: inherit; text-decoration: none; }
+p { margin: 0; }
+h1, h2, h3 { margin: 0; }
+[hidden] { display: none !important; }
+.shell { max-width: 1390px; margin: auto; padding: 0 clamp(1rem, 4vw, 3.5rem) 2.5rem; }
+.masthead { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 0; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: .7rem; font-weight: 750; letter-spacing: -.02em; }
+.mark { width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: .5rem; background: var(--green); color: #18210c; }
+.mark::before { content: ""; width: 1.25rem; height: 1rem; background: currentColor; clip-path: polygon(24% 0, 41% 0, 49% 20%, 58% 20%, 66% 0, 80% 0, 100% 26%, 86% 51%, 75% 42%, 75% 100%, 27% 100%, 27% 42%, 14% 51%, 0 26%); }
+.back { color: var(--muted); font-size: .875rem; text-align: right; }
+.back:hover { color: var(--text); }
+.intro { padding: clamp(1.6rem, 3vw, 2.5rem) 0 1.4rem; }
+h1 { font-size: clamp(2.5rem, 5vw, 4.65rem); letter-spacing: -.075em; line-height: 1; font-weight: 800; }
+.intro p { color: var(--muted); margin-top: .75rem; }
+.studio { display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(16rem, 1.04fr) minmax(16rem, 1.02fr); gap: 1rem; align-items: start; }
+.stack { display: grid; gap: 1rem; }
+.panel { border: 1px solid var(--line); background: var(--surface); border-radius: .9rem; padding: 1rem; min-width: 0; }
+.panel h2 { font-size: 1.1rem; letter-spacing: -.025em; }
+.heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .55rem; margin-bottom: .85rem; }
+.tag { color: var(--muted); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+.asset { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); gap: .65rem; }
+.thumb { background: #111611; border: 1px dashed #465346; border-radius: .6rem; display: grid; place-items: center; overflow: hidden; min-height: 4.6rem; }
+.thumb img { width: 100%; height: 4.5rem; object-fit: contain; }
+.thumb span { font-size: .75rem; color: var(--muted); }
+.asset-fields { display: grid; gap: .35rem; align-content: center; }
+.asset-fields label, .field label { font-size: .875rem; color: var(--muted); }
+select, input[type=text] { width: 100%; min-height: 2.65rem; padding: .55rem .65rem; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-top: .65rem; }
+.quiet { border-color: transparent; background: transparent; color: var(--muted); }
+.quiet:hover:enabled { color: var(--text); }
+.field { display: grid; gap: .38rem; margin-top: .85rem; }
+.check { display: flex; align-items: center; gap: .45rem; margin-top: .85rem; font-size: .875rem; color: var(--muted); cursor: pointer; }
+.check input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--green); }
+.drop-active { border-color: var(--green); background: #242e1b; }
+.pose-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.pose-grid button { text-align: left; font-size: .875rem; }
+[aria-pressed=true] { background: #29391a; border-color: #8aad59; color: #ddffa9; }
+.stage { margin: 0; }
+.artboard { border-radius: .65rem; overflow: hidden; display: grid; place-items: center; aspect-ratio: 4 / 5; }
+.artboard[data-background=transparent] { background: conic-gradient(#c3cec4 25%, #d8e0d8 0 50%, #c3cec4 0 75%, #d8e0d8 0) 0 0 / 24px 24px; }
+.artboard[data-background=white] { background: #fff; }
+.artboard[data-background=grey] { background: #d2d6d6; }
+.artboard[data-background=black] { background: #101410; }
+canvas { display: block; width: 100%; height: 100%; }
+.pose-options { margin-top: .75rem; border-top: 1px solid var(--line); padding-top: .65rem; }
+.pose-options summary { cursor: pointer; color: var(--muted); font-size: .875rem; }
+.pose-options .pose-grid { margin-top: .6rem; }
+figcaption { display: flex; justify-content: space-between; gap: .45rem; align-items: baseline; padding: .8rem 0 .95rem; }
+figcaption strong { font-size: .95rem; }
+figcaption span { font-size: .79rem; color: var(--muted); text-align: right; }
+.settings { border-top: 1px solid var(--line); padding-top: .8rem; }
+.settings h3 { font-size: .875rem; margin-bottom: .6rem; }
+.output { display: grid; gap: .75rem; }
+.output .heading { margin: 0; }
+textarea {
+  width: 100%; height: clamp(15rem, 32vw, 26rem); resize: vertical; background: #121712; color: #d4ddd2;
+  border: 1px solid var(--line); border-radius: .65rem; padding: .85rem; font-size: .84rem; line-height: 1.52;
+}
+.downloads { display: grid; gap: .45rem; }
+.downloads > * { text-align: center; }
+.primary { background: var(--green); border-color: var(--green); color: #19220e; }
+.primary:hover:enabled { background: #d9ff98; }
+.note { color: var(--muted); font-size: .875rem; line-height: 1.48; }
+.note strong { color: var(--text); font-weight: 650; }
+.individual { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.individual button { font-size: .82rem; }
+.feedback { color: var(--green); font-size: .875rem; line-height: 1.4; min-height: 1.25em; }
+.feedback[data-error=true] { color: var(--error); }
+.storage { margin-top: 1rem; }
+@media (max-width: 1000px) and (min-width: 641px) {
+  .studio { grid-template-columns: 1fr 1fr; }
+  .output { grid-column: 1 / -1; }
+  textarea { height: 16rem; }
+  .downloads { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .studio { grid-template-columns: 1fr; }
+  .artboard { max-height: 28rem; }
+  canvas { object-fit: contain; }
+}
+html[data-embedded] .masthead { display: none; }
+</style>
+</head>
+<body>
+<script>
+if (window.parent !== window && location.hash === "#embedded") document.documentElement.dataset.embedded = "true";
+</script>
+<div class="shell">
+  <header class="masthead">
+    <div class="brand"><span class="mark" aria-hidden="true"></span> Kitswap Studio</div>
+    <a class="back" href="../">Nano Banana Prompt Studio</a>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Kitswap Studio</h1>
+      <p>Choose a player, a kit and a pose for your next media-day portrait.</p>
+    </div>
+    <div class="studio">
+      <div class="stack">
+        <section class="panel" id="player-panel" aria-labelledby="player-title">
+          <div class="heading"><h2 id="player-title">Player</h2><span class="tag">Reference 1</span></div>
+          <div class="asset">
+            <div class="thumb"><span>No image</span><img alt="" hidden></div>
+            <div class="asset-fields">
+              <label for="player-select">Saved players</label>
+              <select id="player-select" disabled><option value="">Choose a player</option></select>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="player-add" type="button" disabled>Add player</button>
+            <button id="player-remove" class="quiet" type="button" disabled>Remove</button>
+            <input id="player-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          </div>
+          <div class="field"><label for="player-name">Player name</label><input id="player-name" type="text" placeholder="e.g. Aaron Rodgers" maxlength="120"></div>
+          <label class="check"><input id="keep-player" type="checkbox" checked> Keep player after export</label>
+        </section>
+        <section class="panel" id="kit-panel" aria-labelledby="kit-title">
+          <div class="heading"><h2 id="kit-title">Kit</h2><span class="tag">Reference 2</span></div>
+          <div class="asset">
+            <div class="thumb"><span>No image</span><img alt="" hidden></div>
+            <div class="asset-fields">
+              <label for="kit-select">Saved kits</label>
+              <select id="kit-select" disabled><option value="">Choose a kit</option></select>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="kit-add" type="button" disabled>Add kits</button>
+            <button id="kit-remove" class="quiet" type="button" disabled>Remove</button>
+            <input id="kit-file" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="pose-title">
+          <div class="heading"><h2 id="pose-title">Pose</h2></div>
+          <div id="poses" class="pose-grid" role="group" aria-labelledby="pose-title"></div>
+          <details class="pose-options" id="classic-options">
+            <summary>Classic studio poses</summary>
+            <div id="classic-poses" class="pose-grid"></div>
+          </details>
+        </section>
+      </div>
+      <section class="panel" aria-labelledby="preview-title">
+        <div class="heading"><h2 id="preview-title">Pose preview</h2></div>
+        <figure class="stage">
+          <div class="artboard" id="artboard" data-background="transparent">
+            <canvas id="pose-art" width="800" height="1000" role="img" aria-label="Pose study"></canvas>
+          </div>
+          <figcaption><strong id="pose-name"></strong><span id="pose-angle"></span></figcaption>
+        </figure>
+        <div class="settings field">
+          <label for="background">Background</label>
+          <select id="background">
+            <option value="transparent">Transparent</option>
+            <option value="white">Studio white</option>
+            <option value="grey">Light grey</option>
+            <option value="black">Studio black</option>
+          </select>
+        </div>
+      </section>
+      <section class="panel output" aria-labelledby="prompt-title">
+        <div class="heading"><h2 id="prompt-title">Generated prompt</h2><button type="button" id="copy">Copy prompt</button></div>
+        <textarea id="prompt" readonly spellcheck="false" aria-label="Generated kitswap prompt"></textarea>
+        <div class="downloads">
+          <button type="button" id="export" class="primary" disabled>Copy prompt &amp; download references</button>
+          <a class="button" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT</a>
+        </div>
+        <p class="note" id="job-note">Choose both reference images to prepare a kitswap.</p>
+        <div class="individual" aria-label="Individual reference downloads">
+          <button type="button" id="download-player" disabled>Download player</button>
+          <button type="button" id="download-kit" disabled>Download kit</button>
+        </div>
+        <p class="feedback" id="feedback" role="status"></p>
+      </section>
+    </div>
+    <p class="note storage" id="storage-note">Uploads are saved in this browser. Drop images onto the Player or Kit panel to add them.</p>
+  </main>
+</div>
+<script>
+"use strict";
+const byId = (id) => document.getElementById(id);
+const square = "Official football media-day portrait. Stand upright with the chest and shoulders square to the camera, head level and eyes on the lens.";
+const cross = "Cross both arms naturally across the mid-chest. Keep elbows tucked, shoulders relaxed and both forearms visible where the angle allows. Let the front forearm rest diagonally over the other, with each hand resting near or lightly tucked below the opposite upper arm. Keep the upper chest and collar readable and show the full shirt hem.";
+const poses = {
+  hem: {
+    label: "Hold shirt hem",
+    angle: "Front-on",
+    subject: square,
+    arms: "Let both upper arms drop close to the ribs and bend the elbows slightly outwards. Pinch the lower left and right corners of the shirt hem with the thumbs and fingers, at hip level. Pull gently outwards with even tension, keeping the hem level and leaving the front of the shirt unobstructed."
+  },
+  fists: {
+    label: "Raised fists",
+    angle: "Front-on",
+    subject: square,
+    expression: "Focused and composed, lips naturally resting and eyes looking directly into the lens.",
+    arms: "Bend both elbows and raise two loosely closed fists to either side of the lower chest. Keep the elbows below the fists and slightly outside the ribs. The fists sit in front of the outer chest, with knuckles loosely forward and a clear gap between them so the central shirt graphic stays readable."
+  },
+  roar: {
+    label: "Shirt-grab roar",
+    angle: "Front-on",
+    subject: square,
+    expression: "An intense open-mouth celebration, with a naturally engaged brow and a direct gaze.",
+    arms: "Bend the elbows down and close to the ribs. Grip two separate handfuls of shirt fabric across the upper abdomen with the hands a short distance apart. Pull the fabric down and slightly outwards, creating tension folds below the sponsor while leaving the hem hanging naturally."
+  },
+  badge: {
+    label: "Point to crest",
+    angle: "Front-on",
+    subject: square,
+    expression: "A natural, friendly smile with the eyes meeting the camera.",
+    arms: "Pinch and lift the shirt fabric near the outside of the wearer's left shoulder (viewer-right) with the left hand. Bring the opposite arm across the torso and extend its index finger towards the crest on the viewer-right chest without covering it. If the reference kit places the crest elsewhere, adjust the grip and point to its actual position. If the reference has no crest, point towards that chest area without adding one."
+  },
+  clasped: {
+    label: "Hands clasped",
+    angle: "Front-on",
+    subject: "Official football media-day portrait. Keep the chest square, with the head tipped very slightly to the viewer's right and the eyes on the lens.",
+    expression: "Calm, self-assured and closed-mouth, with a slightly lifted chin.",
+    arms: "Bend both elbows down and out gently and bring the forearms inwards. Clasp the hands loosely at the centre of the lower chest, fingers naturally interlaced, with the hands visibly meeting. Keep the shoulders low, elbows comfortably below the hands and wrists neutral."
+  },
+  "cross-left": {
+    label: "Arms crossed · Left",
+    angle: "Torso turns viewer-left",
+    subject: "Official football media-day portrait. Turn the chest and hips about 35 degrees towards the LEFT EDGE of the finished image. The shoulder on the RIGHT side of the image sits closer to the camera and appears more prominent. Turn the face back towards the camera, keeping the head level and the eyes on the lens. Keep this leftward torso orientation throughout.",
+    expression: "Composed and confident, with lips relaxed and a direct gaze.",
+    arms: cross
+  },
+  "cross-right": {
+    label: "Arms crossed · Right",
+    angle: "Torso turns viewer-right",
+    subject: "Official football media-day portrait. Turn the chest and hips about 35 degrees towards the RIGHT EDGE of the finished image. The shoulder on the LEFT side of the image sits closer to the camera and appears more prominent. Turn the face back towards the camera, keeping the head level and the eyes on the lens. Keep this rightward torso orientation throughout.",
+    expression: "Composed and confident, with lips relaxed and a direct gaze.",
+    arms: cross
+  },
+  folded: {
+    label: "Arms crossed · Front",
+    angle: "Front-on",
+    subject: "Official start-of-season squad headshot. Standing upright, shoulders square to camera, head level and facing the lens directly (zero head turn, zero tilt).",
+    arms: "Arms loosely folded across the chest, relaxed and not flexed. Upper arms stay close to the torso and do not flare outward. Both forearms visible. Shoulders relaxed and slightly dropped, not raised or squared off."
+  },
+  relaxed: {
+    label: "Arms by sides",
+    angle: "Front-on",
+    classic: true,
+    subject: "Official start-of-season squad portrait. Stand upright, shoulders square to camera, head level and facing the lens directly (zero head turn, zero tilt).",
+    arms: "Both arms hang naturally by the sides, with loose hands and a slight bend in the elbows. Keep the chest, badges, sponsor and hem fully visible. Shoulders are relaxed."
+  },
+  behind: {
+    label: "Hands behind back",
+    angle: "Front-on",
+    classic: true,
+    subject: "Official start-of-season squad portrait. Stand upright, shoulders square to camera, head level and facing the lens directly (zero head turn, zero tilt).",
+    arms: "Hands rest loosely behind the lower back. Upper arms stay close to the torso, with elbows softly bent. Keep the front of the shirt unobstructed and shoulders relaxed."
+  },
+  angled: {
+    label: "Three-quarter",
+    angle: "Torso turns viewer-right",
+    classic: true,
+    subject: "Official start-of-season squad portrait. Turn the torso and shoulders about 30 degrees, with the shoulder on the viewer's left slightly closer to the lens. Keep the shirt front readable. Turn the head independently to face the lens directly and keep it level.",
+    arms: "Arms hang naturally by the sides, hands relaxed. Keep the nearer arm clear of the crest and sponsor. Keep the shoulders low and relaxed."
+  }
+};
+const backgrounds = {
+  transparent: "True transparent background. Isolate the single subject and deliver a PNG with a real alpha channel. Preserve clean hair and shirt edges. No rendered checkerboard, backdrop, floor, colour spill or drop shadow.",
+  white: "Pure white seamless studio. No grass, pitch, outdoor elements, or green tones anywhere in the background.",
+  grey: "Neutral light grey seamless studio, evenly lit, with no horizon line or distracting texture.",
+  black: "Solid matte black seamless studio. Maintain clean separation at the hair and shirt edges using soft, even frontal lighting."
+};
+const types = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+const setup = { pose: "folded", background: "transparent", player: "", kit: "", playerName: "", keep: true };
+let assets = [];
+let database;
+let ready = false;
+let busy = false;
+const previews = new Map();
+
+function renderedPrompt() {
+  const pose = poses[setup.pose];
+  const name = setup.playerName.trim();
+  return `CRITICAL: KIT (Read first, apply always):
+REFERENCE IMAGE 2 is the kit. Copy it exactly. Do not recreate, interpret, or complete details you cannot see. Every colour, logo, graphic, stripe and badge position comes only from Reference 2. If a detail is not visible in Reference 2, it is absent from the shirt. Add nothing. Change nothing.
+Shirt is an athletic, slim fit, draping naturally over the body with a softly tapered torso. Sleeves end mid-bicep and lie flat against the arm without ballooning.
+
+PLAYER: IDENTITY ONLY:
+REFERENCE IMAGE 1 is an identity reference, not a photo to reproduce. Take ONLY the underlying facial structure (jawline, nose, brow), eye colour and overall eye shape, plus hair colour, hair length and skin tone.${name ? " This is " + name + "." : ""} 
+Do NOT copy from Reference 1: the head angle or turn, the gaze direction, the eye openness or lid position, the facial expression, the lighting, the crop, the pose, the background, or any clothing. Generate a brand-new photograph of the player from scratch.
+BUILD: Tall, lean athletic frame, not bulky or bodybuilder-like. Shoulder width roughly 2.5 to 3 head widths. Natural, relaxed trapezius line with a gentle slope from neck to shoulder. Do NOT exaggerate muscle size, deltoids or biceps.
+
+SUBJECT / POSE:
+${pose.subject}
+EYES: Both eyes fully open and relaxed, upper lids not drooping or squinting. Both pupils centred in the irises and converged on the camera lens, so the gaze feels direct and engaged. Left and right eyes perfectly symmetrical in size, openness and gaze direction. Clear softbox catchlights in both eyes, matching position.
+EXPRESSION: ${pose.expression ?? "Relaxed, confident, closed-mouth smile with subtle warmth reaching the eyes (slight natural cheek lift, no squint)."}
+ARMS: ${pose.arms}
+
+FRAMING:
+Portrait cropped at mid-thigh. Frame the full shirt from collar to hem and include both elbows. Keep natural occlusion where the chosen pose places hands or arms over the fabric. Head sits in the upper quarter of the frame, centred.
+
+LIGHTING:
+Soft, even, front-facing studio lighting (large softbox, gentle fill). Bright, flat and symmetrical, like a club media-day portrait. No dramatic shadows, no rim light, no stadium lighting.
+
+BACKGROUND:
+${backgrounds[setup.background]}
+
+TECHNICAL:
+DSLR, 85mm portrait lens, eye-level, zero tilt. Camera positioned about 3 metres back, so there is no wide-angle distortion and the head-to-shoulder proportions look natural. Sharp focus head to mid-thigh, no bokeh on the kit. Natural skin texture, no airbrushing.
+
+DO NOT:
+Reuse the pose, expression, head angle or gaze of Reference 1. Invent kit details. Add panels, seams or graphics not in Reference 2. Change any kit colour. Add squad numbers. Show feet or boots. Render as CGI, illustration or cartoon. Cross-eyed, wall-eyed or diverging gaze, asymmetrical eyes, drooping or half-closed lids, glassy or vacant stare. Oversized shoulders, bulky or inflated arms, boxy rectangular torso, flared sleeves, small head relative to body.`.replace(/ +\n/g, "\n");
+}
+
+function drawPose() {
+  const ctx = byId("pose-art").getContext("2d");
+  if (!ctx) return;
+  const pose = setup.pose;
+  const turned = pose === "cross-left" || pose === "cross-right" || pose === "angled";
+  const mirrored = pose === "cross-right" || pose === "angled";
+  const crossed = pose === "folded" || pose.startsWith("cross-");
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.clearRect(0, 0, 400, 500);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  function gradient(x, y, endX, endY, stops) {
+    const paint = ctx.createLinearGradient(x, y, endX, endY);
+    for (const [position, colour] of stops) paint.addColorStop(position, colour);
+    return paint;
+  }
+
+  function form(path, fill, edge = "#3b4542", width = 0.85) {
+    const outline = new Path2D(path);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill(outline);
+    }
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = width;
+    ctx.stroke(outline);
+  }
+
+  function seams(path, edge = "#69746e", width = 1) {
+    form(path, null, edge, width);
+  }
+
+  function mirror() {
+    ctx.translate(400, 0);
+    ctx.scale(-1, 1);
+  }
+
+  const jersey = gradient(100, 168, 284, 345, [[0, "#737e79"], [.25, "#b8c2bb"], [.48, "#e2e6df"], [.78, "#b0bab3"], [1, "#69746e"]]);
+  const side = gradient(121, 170, 267, 352, [[0, "#6a7670"], [.29, "#c7d0c8"], [.55, "#e0e6de"], [.76, "#a6b2aa"], [1, "#66746b"]]);
+  const slate = gradient(117, 243, 166, 305, [[0, "#c2cbc3"], [.27, "#909b94"], [.56, "#647069"], [1, "#424e49"]]);
+  const farSlate = gradient(265, 236, 293, 324, [[0, "#b3beb6"], [.65, "#798981"], [1, "#495951"]]);
+  const over = gradient(219, 229, 254, 309, [[0, "#b7c3ba"], [.42, "#919e96"], [.74, "#6a786f"], [1, "#46544c"]]);
+  const shorts = gradient(114, 399, 273, 462, [[0, "#37453e"], [.32, "#68746d"], [.56, "#4a574f"], [1, "#26352d"]]);
+  const face = gradient(153, 57, 236, 137, [[0, "#d6dfd5"], [.41, "#a9b5ab"], [.67, "#89978c"], [1, "#4c5c52"]]);
+  const neck = gradient(174, 144, 222, 191, [[0, "#64756a"], [.5, "#a3b0a5"], [1, "#57665b"]]);
+
+  ctx.save();
+  if (mirrored) mirror();
+  form(turned
+    ? "M139 384 Q177 391 256 381 Q264 405 261 441 L256 500 H197 L182 457 L174 500 H121 L125 445 Z"
+    : "M136 385 Q200 404 264 385 L273 441 L272 500 H211 L200 455 L189 500 H128 L127 441 Z", shorts);
+  seams(turned ? "M181 412 L182 456 M145 405 Q137 457 137 497 M246 414 L239 499" : "M200 414 L200 455 M145 410 Q142 450 143 499 M255 410 Q258 450 257 499", "#75837a");
+  seams(turned ? "M161 412 Q150 452 151 490 M222 423 L214 478" : "M156 414 L151 464 M244 414 L249 464", "#536258");
+  form("M174 126 Q177 157 170 169 L155 178 Q197 213 241 178 L224 167 Q215 158 218 124 Z", neck);
+
+  if (pose === "relaxed" || pose === "angled") {
+    form("M106 231 Q93 264 95 301 L87 394 Q81 411 89 427 Q93 436 101 431 L112 414 L114 395 Q121 349 127 314 L139 245 Z", slate);
+    form("M290 232 Q301 256 304 300 L311 389 Q317 410 313 426 Q309 436 300 431 L288 412 L286 393 Q278 345 272 312 L261 245 Z", farSlate);
+    seams("M96 384 L97 412 M301 383 L302 415", "#55675b");
+  }
+  if (pose === "behind") {
+    form("M107 231 Q97 264 100 302 Q101 334 120 353 L155 366 L156 339 L132 317 L141 240 Z", slate);
+    form("M293 231 Q303 265 300 302 Q299 334 280 353 L245 366 L244 339 L268 317 L259 240 Z", farSlate);
+  }
+
+  if (turned) {
+    form("M175 164 Q150 172 133 182 Q119 200 107 236 L140 248 L143 240 Q145 267 140 307 L130 387 Q188 414 259 389 L252 329 L255 255 L263 264 L293 244 Q286 190 267 179 Q244 170 220 165 Q191 185 175 164 Z", side);
+    form("M241 173 Q264 176 276 192 Q286 212 293 244 L263 264 L247 249 Q250 220 241 173 Z", jersey);
+    seams("M172 169 Q178 194 217 171 M172 175 Q186 197 222 171 M140 243 L111 233 M263 260 L289 242 M132 384 Q191 406 257 385");
+    seams("M141 303 Q155 319 149 353 L142 369 M243 293 Q228 316 243 367 M166 373 Q191 389 236 378", "#87968c");
+    seams("M149 336 Q183 347 212 338 M164 365 Q178 376 204 377", "#c3d0c6", 1.4);
+  } else {
+    const raisedShoulder = pose === "badge" ? "Q263 162 280 184" : "Q250 178 275 184";
+    const hem = pose === "hem" ? "L282 391 Q199 408 118 391" : "L263 393 Q200 409 137 393";
+    form("M173 165 Q199 188 223 165 " + raisedShoulder + " Q295 198 306 239 L270 256 L260 246 Q256 291 260 350 " + hem + " L140 350 Q144 290 140 246 L131 256 L95 239 Q110 187 127 182 Q149 175 173 165 Z", jersey);
+    seams("M170 168 Q192 207 224 170 M174 167 Q195 197 224 167 M99 234 L131 251 M270 251 L302 234 M135 251 Q125 221 123 187 M265 251 Q277 217 279 188 M139 388 Q200 405 261 388");
+    seams("M147 272 Q155 316 148 361 L144 373 M251 270 Q242 315 250 364 L255 380 M151 376 Q192 387 239 381", "#87968c");
+    seams("M154 308 Q166 326 163 358 M237 304 Q224 320 229 354 M159 368 Q175 378 199 382", "#d7ded6", 1.5);
+  }
+
+  if (crossed) {
+    if (turned) {
+      form("M117 239 L144 248 Q146 264 160 270 L205 251 L225 240 Q232 238 237 245 Q239 253 229 259 L216 268 L158 298 Q136 313 120 304 Q105 295 109 278 Z", slate);
+      form("M286 245 L263 260 L251 256 Q241 274 226 279 L166 263 Q157 257 150 264 Q142 271 152 280 L167 289 L222 306 Q242 312 257 306 Q278 294 286 245 Z", over);
+      seams("M156 266 L167 271 M158 271 L171 277 M194 293 Q221 302 244 299 M259 277 L269 270", "#5a695f");
+    } else {
+      form("M103 244 L132 254 Q139 269 151 274 L224 250 Q238 242 248 247 Q257 250 251 260 L232 272 L158 309 Q132 318 119 305 Q104 290 103 244 Z", slate);
+      form("M297 244 L268 254 Q261 269 249 274 L176 250 Q162 242 152 247 Q143 250 149 260 L168 272 L242 309 Q268 318 281 305 Q296 290 297 244 Z", over);
+      seams("M151 253 L166 260 M153 257 L171 266 M250 251 L236 257 M266 293 Q252 301 237 297", "#5a695f");
+    }
+  } else if (pose === "hem" || pose === "roar" || pose === "fists" || pose === "clasped") {
+    const handPaths = {
+      hem: "M103 244 L133 255 Q130 280 131 306 Q128 341 146 373 L158 385 Q163 389 159 394 Q156 397 148 390 L142 387 L148 398 Q149 405 142 405 Q134 405 126 394 L118 380 Q104 349 96 311 Q91 277 103 244 Z",
+      roar: "M103 244 L134 255 Q131 278 134 293 Q142 309 156 315 L166 302 Q173 297 179 303 L188 316 Q193 329 180 338 Q166 345 150 337 Q116 320 104 298 Q98 278 103 244 Z",
+      fists: "M103 244 L132 253 Q126 273 124 284 L142 252 L145 231 Q145 218 156 215 L174 219 Q180 221 178 231 L174 244 Q172 251 164 254 L155 269 L138 302 Q126 322 110 319 Q92 313 94 296 Z",
+      clasped: "M104 246 L132 256 Q130 280 131 285 L171 273 L186 257 Q192 252 199 258 L214 271 Q222 281 212 287 L183 299 L126 317 Q104 322 100 307 Q94 293 104 246 Z"
+    };
+    form(handPaths[pose], slate);
+    ctx.save();
+    mirror();
+    form(handPaths[pose], farSlate);
+    ctx.restore();
+    if (pose === "hem") {
+      seams("M124 390 Q202 401 276 390 M133 385 L145 386 M255 386 L267 385", "#55685b");
+    } else if (pose === "roar") {
+      seams("M166 313 L176 318 M163 319 L174 324 M234 313 L224 318 M237 319 L226 324 M178 337 L159 359 M222 337 L241 359 M181 345 L176 366 M219 345 L224 366", "#55685b");
+    } else if (pose === "fists") {
+      seams("M151 226 L173 231 M150 231 L171 236 M249 226 L227 231 M250 231 L229 236", "#55685b");
+    } else {
+      form("M177 275 Q182 267 190 265 L202 259 Q210 255 216 262 L220 273 Q222 279 214 284 L198 293 Q187 291 177 284 Z", over);
+      seams("M187 274 L202 266 M187 279 L205 270 M191 283 L210 273 M198 286 L214 277", "#55685b");
+    }
+  } else if (pose === "badge") {
+    form("M275 183 Q270 180 267 173 Q267 166 276 165 Q287 164 293 170 L304 184 Q314 220 322 253 Q332 292 315 302 Q305 309 288 291 L271 251 L295 239 L303 260 Q302 232 292 202 L280 190 Q269 194 268 188 Z", farSlate);
+    form("M103 246 L132 255 L134 284 Q151 279 170 265 L179 247 Q184 236 189 235 L217 220 Q222 219 223 223 Q224 226 219 230 L200 244 Q210 245 206 253 L194 272 Q182 281 174 283 Q145 309 123 318 Q104 321 99 303 Q95 277 103 246 Z", over);
+    seams("M274 174 L284 177 M273 178 L286 181 M186 250 L199 245 M184 255 L200 249 M282 174 L258 171 L235 178", "#55685b");
+    form("M235 211 L254 211 L252 223 Q245 232 237 224 Z", "#77887b", "#d3ddd4");
+  }
+  ctx.restore();
+
+  ctx.save();
+  if (pose === "clasped") {
+    ctx.translate(199, 146);
+    ctx.rotate(.075);
+    ctx.translate(-199, -146);
+  }
+  form("M165 102 Q152 95 154 110 Q156 123 168 126 L232 126 Q244 122 246 109 Q246 95 234 102 Z", neck);
+  form("M162 94 C162 63 174 51 199 49 C224 48 238 66 238 92 L235 119 Q231 140 211 153 Q201 159 189 153 Q169 143 165 121 Z", face);
+  form("M164 94 Q158 85 159 72 Q162 53 179 48 Q199 41 217 48 Q234 51 239 68 Q243 81 237 94 L230 77 Q215 74 206 65 Q188 75 169 75 Z", "#46534c");
+  seams("M171 102 Q183 95 191 100 M209 100 Q220 95 228 102 M198 104 L193 121 L201 124", "#66786c", 1);
+  if (pose === "roar") form("M189 134 Q200 128 211 134 Q207 148 200 148 Q193 148 189 134 Z", "#435049", "#5e6e63", 1);
+  else if (pose === "badge") seams("M188 133 Q200 143 212 132", "#5e6e63", 1.25);
+  else seams("M190 134 Q200 136 211 133", "#5e6e63", 1);
+  ctx.restore();
+}
+
+function notify(message, error = false) {
+  const status = byId("feedback");
+  status.textContent = message;
+  status.dataset.error = String(error);
+}
+
+function openLibrary() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("nano-kitswap-assets", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("assets", { keyPath: "id" });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error("Browser storage is busy."));
+  });
+}
+
+function libraryOperation(mode, operation) {
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction("assets", mode);
+    const result = operation(transaction.objectStore("assets"));
+    transaction.oncomplete = () => resolve(result?.result);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+function saveSetup() {
+  try { localStorage.setItem("nano-kitswap-setup", JSON.stringify(setup)); }
+  catch { /* The current setup is still available on this page. */ }
+}
+
+function selected(kind) {
+  return assets.find((asset) => asset.kind === kind && asset.id === setup[kind]);
+}
+
+function renderAsset(kind) {
+  const select = byId(kind + "-select");
+  const asset = selected(kind);
+  select.replaceChildren(new Option(kind === "player" ? "Choose a player" : "Choose a kit", ""));
+  for (const entry of assets.filter((item) => item.kind === kind).sort((a, b) => a.label.localeCompare(b.label))) {
+    select.add(new Option(entry.label, entry.id));
+  }
+  select.value = asset?.id ?? "";
+  select.disabled = !ready || busy;
+  byId(kind + "-add").disabled = !ready || busy;
+  byId(kind + "-remove").disabled = !asset || busy;
+  byId("download-" + kind).disabled = !asset || busy;
+  const thumbnail = byId(kind + "-panel").querySelector(".thumb");
+  const image = thumbnail.querySelector("img");
+  const url = asset ? previews.get(asset.id) : "";
+  if (url) image.src = url;
+  else image.removeAttribute("src");
+  image.alt = asset ? asset.label : "";
+  image.hidden = !url;
+  thumbnail.querySelector("span").hidden = Boolean(url);
+}
+
+function updatePrompt() {
+  byId("prompt").value = renderedPrompt();
+}
+
+function render() {
+  renderAsset("player");
+  renderAsset("kit");
+  byId("player-name").value = setup.playerName;
+  byId("keep-player").checked = setup.keep;
+  byId("background").value = setup.background;
+  byId("artboard").dataset.background = setup.background;
+  byId("pose-name").textContent = poses[setup.pose].label;
+  byId("pose-angle").textContent = poses[setup.pose].angle;
+  byId("pose-art").setAttribute("aria-label", "Pose study: " + poses[setup.pose].label + ". " + poses[setup.pose].angle);
+  for (const button of document.querySelectorAll("[data-pose]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.pose === setup.pose));
+  }
+  const complete = Boolean(selected("player") && selected("kit"));
+  byId("export").disabled = !complete || busy;
+  byId("job-note").textContent = complete
+    ? "In ChatGPT, paste the prompt and attach the player first, then the kit. The ZIP includes both numbered images."
+    : "Choose both reference images to prepare a kitswap.";
+  drawPose();
+  updatePrompt();
+}
+
+function setAsset(kind, id) {
+  setup[kind] = id;
+  if (kind === "player") setup.playerName = selected(kind)?.label ?? "";
+  saveSetup();
+  render();
+}
+
+function inspectImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => resolve(url);
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Could not read " + file.name + "."));
+    };
+    image.src = url;
+  });
+}
+
+async function addAssets(kind, files) {
+  if (!ready || busy || !files.length) return;
+  busy = true;
+  render();
+  const newAssets = [];
+  const skipped = [];
+  try {
+    for (const file of kind === "player" ? files.slice(0, 1) : files) {
+      if (!types[file.type] || file.size > 20 * 1024 * 1024) {
+        skipped.push(file.name);
+        continue;
+      }
+      const id = globalThis.crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16))).join("-");
+      let url;
+      try { url = await inspectImage(file); }
+      catch { skipped.push(file.name); continue; }
+      previews.set(id, url);
+      newAssets.push({ id, kind, file, extension: types[file.type], label: file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ") || file.name });
+    }
+    if (newAssets.length) {
+      if (database) await libraryOperation("readwrite", (store) => {
+        for (const asset of newAssets) store.add(asset);
+      });
+      assets.push(...newAssets);
+      setAsset(kind, newAssets[0].id);
+    }
+    const added = newAssets.length ? `Added ${newAssets.length} reference image${newAssets.length === 1 ? "" : "s"}.` : "";
+    const omitted = skipped.length ? ` Could not add ${skipped.join(", ")}. Use valid PNG, JPG or WebP images up to 20 MB each.` : "";
+    notify((added + omitted).trim(), Boolean(skipped.length));
+  } catch {
+    for (const { id } of newAssets) {
+      URL.revokeObjectURL(previews.get(id));
+      previews.delete(id);
+    }
+    notify("Could not save the images. Free up browser storage and try again.", true);
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+async function removeAsset(kind) {
+  const asset = selected(kind);
+  if (!asset || busy) return;
+  busy = true;
+  render();
+  try {
+    if (database) await libraryOperation("readwrite", (store) => store.delete(asset.id));
+    assets = assets.filter((entry) => entry.id !== asset.id);
+    URL.revokeObjectURL(previews.get(asset.id));
+    previews.delete(asset.id);
+    setAsset(kind, "");
+    notify("Removed " + asset.label + " from this browser.");
+  } catch {
+    notify("Could not remove the image. Try again.", true);
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+function referenceName(asset) {
+  return (asset.kind === "player" ? "01-player-reference." : "02-kit-reference.") + asset.extension;
+}
+
+function download(file, filename) {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+async function copyText(value) {
+  try {
+    await navigator.clipboard.writeText(value);
+    return true;
+  } catch {
+    const field = document.createElement("textarea");
+    field.value = value;
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    const focused = document.activeElement;
+    document.body.append(field);
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand("copy"); }
+    catch { /* The prompt remains selectable for manual copying. */ }
+    field.remove();
+    focused?.focus();
+    return copied;
+  }
+}
+
+// The two image files are already compressed. Store them directly in the ZIP.
+const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
+  for (let bit = 0; bit < 8; bit++) {
+    index = (index >>> 1) ^ (index & 1 ? 0xedb88320 : 0);
+  }
+  return index;
+});
+
+async function zipFiles(files) {
+  const data = [];
+  const directory = [];
+  const encoder = new TextEncoder();
+  let offset = 0;
+  let directorySize = 0;
+  for (const [name, blob] of files) {
+    const filename = encoder.encode(name);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let crc = 0xffffffff;
+    for (const byte of bytes) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255];
+    crc = (crc ^ 0xffffffff) >>> 0;
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(12, 33, true);
+    local.setUint32(14, crc, true);
+    local.setUint32(18, bytes.length, true);
+    local.setUint32(22, bytes.length, true);
+    local.setUint16(26, filename.length, true);
+    const central = new DataView(new ArrayBuffer(46));
+    central.setUint32(0, 0x02014b50, true);
+    central.setUint16(4, 20, true);
+    new Uint8Array(central.buffer, 6, 26).set(new Uint8Array(local.buffer, 4, 26));
+    central.setUint32(42, offset, true);
+    data.push(local.buffer, filename, blob);
+    directory.push(central.buffer, filename);
+    offset += local.byteLength + filename.length + bytes.length;
+    directorySize += central.byteLength + filename.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, directorySize, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...data, ...directory, end.buffer], { type: "application/zip" });
+}
+
+async function exportJob() {
+  const player = selected("player");
+  const kit = selected("kit");
+  if (!player || !kit || busy) return;
+  const prompt = renderedPrompt();
+  const keepPlayer = setup.keep;
+  const playerSlug = (setup.playerName || player.label).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const clipboard = copyText(prompt);
+  busy = true;
+  render();
+  try {
+    const pack = await zipFiles([
+      [referenceName(player), player.file],
+      [referenceName(kit), kit.file],
+      ["prompt.txt", new Blob([prompt], { type: "text/plain" })]
+    ]);
+    download(pack, `kitswap-${playerSlug || "references"}.zip`);
+    const copied = await clipboard;
+    if (!keepPlayer) setAsset("player", "");
+    notify(copied
+      ? "Prompt copied. Extract the ZIP and attach 01, then 02 in ChatGPT."
+      : "ZIP downloaded. Open prompt.txt to copy the prompt.", !copied);
+  } catch {
+    notify("Could not create the ZIP. Use the individual download buttons and Copy prompt.", true);
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+for (const [id, pose] of Object.entries(poses)) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = pose.label;
+  button.dataset.pose = id;
+  button.addEventListener("click", () => {
+    setup.pose = id;
+    saveSetup();
+    render();
+  });
+  byId(pose.classic ? "classic-poses" : "poses").append(button);
+}
+for (const kind of ["player", "kit"]) {
+  const input = byId(kind + "-file");
+  const panel = byId(kind + "-panel");
+  byId(kind + "-add").addEventListener("click", () => input.click());
+  byId(kind + "-remove").addEventListener("click", () => removeAsset(kind));
+  byId(kind + "-select").addEventListener("change", (event) => setAsset(kind, event.target.value));
+  byId("download-" + kind).addEventListener("click", () => {
+    const asset = selected(kind);
+    if (asset) download(asset.file, referenceName(asset));
+  });
+  input.addEventListener("change", () => {
+    const files = Array.from(input.files);
+    input.value = "";
+    addAssets(kind, files);
+  });
+  panel.addEventListener("dragover", (event) => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    panel.classList.add("drop-active");
+  });
+  panel.addEventListener("dragleave", (event) => {
+    if (!panel.contains(event.relatedTarget)) panel.classList.remove("drop-active");
+  });
+  panel.addEventListener("drop", (event) => {
+    event.preventDefault();
+    panel.classList.remove("drop-active");
+    addAssets(kind, Array.from(event.dataTransfer.files));
+  });
+}
+byId("player-name").addEventListener("input", (event) => {
+  setup.playerName = event.target.value;
+  saveSetup();
+  updatePrompt();
+});
+byId("keep-player").addEventListener("change", (event) => {
+  setup.keep = event.target.checked;
+  saveSetup();
+});
+byId("background").addEventListener("change", (event) => {
+  setup.background = event.target.value;
+  saveSetup();
+  render();
+});
+byId("copy").addEventListener("click", async () => {
+  if (await copyText(renderedPrompt())) notify("Prompt copied.");
+  else {
+    byId("prompt").focus();
+    byId("prompt").select();
+    notify("Prompt selected. Press Ctrl+C or Command+C to copy.", true);
+  }
+});
+byId("export").addEventListener("click", exportJob);
+
+async function start() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("nano-kitswap-setup")) ?? {};
+    if (Object.hasOwn(poses, saved.pose)) setup.pose = saved.pose;
+    if (Object.hasOwn(backgrounds, saved.background)) setup.background = saved.background;
+    for (const key of ["player", "kit", "playerName"]) {
+      if (typeof saved[key] === "string") setup[key] = saved[key];
+    }
+    if (typeof saved.keep === "boolean") setup.keep = saved.keep;
+  } catch { /* Use defaults when browser settings cannot be read. */ }
+  try {
+    database = await openLibrary();
+    assets = await libraryOperation("readonly", (store) => store.getAll());
+    for (const asset of assets) previews.set(asset.id, URL.createObjectURL(asset.file));
+  } catch {
+    database = null;
+    byId("storage-note").textContent = "Browser storage is unavailable. Uploads are available until you close or reload this page.";
+  }
+  for (const kind of ["player", "kit"]) {
+    if (!selected(kind)) setup[kind] = "";
+  }
+  ready = true;
+  byId("classic-options").open = Boolean(poses[setup.pose].classic);
+  render();
+}
+render();
+start();
+</script>
+</body>
+</html>
