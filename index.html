@@ -386,6 +386,59 @@ body.scratch-mode #librarySearch,body.scratch-mode .prompt-nav{opacity:.6}
 .app-shell[hidden],#kitswap-panel[hidden]{display:none}
 #kitswap-frame{display:block;width:100%;height:calc(100dvh - var(--studio-tabs-height));border:0}
 @media(min-width:761px){.sidebar{top:var(--studio-tabs-height);height:calc(100dvh - var(--studio-tabs-height))}}
+
+.prompt-output-panel {
+ align-self:start;
+ display:flex;
+ flex-direction:column;
+ min-width:0;
+ height:290px;
+}
+.prompt-preview-body {
+ display:flex;
+ flex:1 1 auto;
+ min-height:0;
+}
+.prompt-preview-body .output {
+ flex:1 1 auto;
+ display:block;
+ contain:size;
+ min-height:0;
+ overflow:hidden;
+ resize:none;
+}
+@media(min-width:761px) {
+ .prompt-grid[data-reference-preview=true] .prompt-output-panel {
+  align-self:stretch;
+  height:auto;
+ }
+ .prompt-grid[data-reference-preview=true] .prompt-preview-body {
+  padding-bottom:33px;
+ }
+}
+@media(max-width:760px) {
+ .prompt-output-panel {height:auto}
+ .prompt-preview-body .output {height:210px}
+}
+#fullPromptDialog {width:min(960px,calc(100vw - 28px))}
+#fullPromptText {
+ display:block;
+ height:min(65dvh,680px);
+ min-height:0;
+ resize:vertical;
+}
+#fullPromptCopyStatus {margin-right:auto;color:var(--muted)}
+.clipboard-buffer {
+ position:fixed;
+ top:0;
+ left:0;
+ width:1px;
+ height:1px;
+ min-height:0;
+ padding:0;
+ border:0;
+ opacity:0;
+}
 </style>
 </head>
 <body>
@@ -463,7 +516,7 @@ body.scratch-mode #librarySearch,body.scratch-mode .prompt-nav{opacity:.6}
   </div>
  </section>
 
-<div class="build-toolbar"><span class="eyebrow">CUSTOMISE YOUR PROMPT</span><div class="toolbar"><select id="sortMode" aria-label="Variable order"><option value="appearance">Order in prompt</option><option value="alpha">Alphabetical</option></select><button id="clearValuesBtn">Reset values</button><button id="toggleRefBtn" aria-pressed="false">Reference rules</button><button id="downloadRefBtn">Reference image</button></div></div> <div class="grid">
+<div class="build-toolbar"><span class="eyebrow">CUSTOMISE YOUR PROMPT</span><div class="toolbar"><select id="sortMode" aria-label="Variable order"><option value="appearance">Order in prompt</option><option value="alpha">Alphabetical</option></select><button id="clearValuesBtn">Reset values</button><button id="toggleRefBtn" aria-pressed="false">Reference rules</button><button id="downloadRefBtn">Reference image</button></div></div> <div class="grid prompt-grid" id="promptGrid">
   <section class="panel">
    <div class="panel-header">
     <strong>Variables</strong>
@@ -478,21 +531,36 @@ body.scratch-mode #librarySearch,body.scratch-mode .prompt-nav{opacity:.6}
    </div>
   </section>
 
-  <section class="panel">
+  <section class="panel prompt-output-panel">
    <div class="panel-header">
     <strong>Live Output</strong>
     <div class="toolbar">
-     <button id="selectAllBtn" type="button">Select All</button>
+     <button id="openFullPromptBtn" type="button" aria-haspopup="dialog">Open full prompt</button>
      <button id="copyBtn2" class="btn-accent" type="button">Copy</button>
     </div>
    </div>
-   <div class="panel-body">
-    <textarea id="output" class="output" spellcheck="false"></textarea>
+   <div class="panel-body prompt-preview-body">
+    <textarea id="output" class="output" aria-label="Prompt preview" readonly tabindex="-1" spellcheck="false"></textarea>
    </div>
   </section>
  </div>
 <footer class="workspace-footer"><span>Made for a faster creative flow.</span><span>Tip: Ctrl / Cmd + Enter to copy</span></footer></main></div>
 <div id="toast" role="status"></div>
+
+<dialog id="fullPromptDialog" aria-labelledby="fullPromptTitle">
+ <div class="dialog-header">
+  <strong id="fullPromptTitle">Full prompt</strong>
+  <button id="closeFullPromptBtn" type="button" autofocus>Close</button>
+ </div>
+ <div class="dialog-body">
+  <textarea id="fullPromptText" class="output" aria-label="Full prompt" spellcheck="false"></textarea>
+  <div class="dialog-actions">
+   <span id="fullPromptCopyStatus" role="status"></span>
+   <button id="selectAllBtn" type="button">Select all</button>
+   <button id="copyFullPromptBtn" class="btn-accent" type="button">Copy prompt</button>
+  </div>
+ </div>
+</dialog>
 
 <dialog id="saveScratchDialog" aria-labelledby="saveScratchTitle">
  <div class="dialog-header"><strong id="saveScratchTitle">Save as template</strong><button id="closeScratchDialogBtn" type="button">Close</button></div>
@@ -1127,9 +1195,9 @@ function renderOutput(){
  if (includeReferenceInstructions){
   text += "\n\n" + REFERENCE_INSTRUCTIONS.trim();
  }
- output.value = text;
- charCount.textContent = text.length + " chars";
- autoGrow(output);
+ updateOutputText(text);
+ output.scrollTop = 0;
+ fullPromptText.value = text;
 }
 
 function referenceImageUrl(p){
@@ -1140,15 +1208,20 @@ function referenceImageUrl(p){
  }
  return p.reference;
 }
+function setReferencePreviewVisible(visible){
+ thumb.style.display = visible ? "block" : "none";
+ promptGrid.dataset.referencePreview = String(visible);
+}
+
 function renderReference(){
  const p = currentPreset();
  if (p.reference){
-  thumb.style.display = "block";
-  thumbImg.onerror = ()=>{ thumb.style.display = "none"; };
+  setReferencePreviewVisible(true);
+  thumbImg.onerror = ()=>setReferencePreviewVisible(false);
   thumbImg.src = referenceImageUrl(p);
   downloadRefBtn.disabled = referenceDownloadInProgress;
  } else {
-  thumb.style.display = "none";
+  setReferencePreviewVisible(false);
   thumbImg.removeAttribute("src");
   downloadRefBtn.disabled = true;
  }
@@ -1200,24 +1273,46 @@ function rerenderAll(){
  renderEditor();
 }
 
-function autoGrow(el){
- el.style.height = "auto";
- el.style.height = Math.max(el.scrollHeight, 320) + "px";
+function updateOutputText(text){
+ output.value = text;
+ charCount.textContent = text.length + " chars";
 }
 
-function selectOutput(){
- output.focus();
- output.select();
+function copyWithSelection(text){
+ const previouslyFocused = document.activeElement;
+ const buffer = document.createElement("textarea");
+ buffer.className = "clipboard-buffer";
+ buffer.value = text;
+ buffer.readOnly = true;
+ buffer.tabIndex = -1;
+ (fullPromptDialog.open ? fullPromptDialog : document.body).appendChild(buffer);
+ try{
+  buffer.focus({preventScroll:true});
+  buffer.select();
+  return Boolean(document.execCommand?.("copy"));
+ }catch(err){
+  return false;
+ }finally{
+  buffer.remove();
+  if (previouslyFocused?.isConnected) previouslyFocused.focus({preventScroll:true});
+ }
 }
 
 async function copyOutput(){
- selectOutput();
+ const text = output.value;
+ let copied = true;
  try{
-  await navigator.clipboard.writeText(output.value);
+  await navigator.clipboard.writeText(text);
  }catch(err){
-  if (!document.execCommand("copy")){notify("Copy unavailable. Select and copy the output manually.");return;}
+  copied = copyWithSelection(text);
  }
- notify("Prompt copied to clipboard");
+ const message = copied
+  ? "Prompt copied to clipboard"
+  : "Copy unavailable. Open the full prompt to select and copy it manually.";
+ if (fullPromptDialog.open) fullPromptCopyStatus.textContent = copied
+  ? message
+  : "Copy unavailable. Select the prompt and copy it manually.";
+ notify(message);
 }
 
 function buildExportObject(){
@@ -1413,9 +1508,20 @@ clearValuesBtn.onclick = ()=>{
  renderOutput();
 };
 
-selectAllBtn.onclick = selectOutput;
+openFullPromptBtn.onclick = ()=>{
+ fullPromptText.value = output.value;
+ fullPromptText.scrollTop = 0;
+ fullPromptCopyStatus.textContent = "";
+ fullPromptDialog.showModal();
+};
+closeFullPromptBtn.onclick = ()=>fullPromptDialog.close();
+selectAllBtn.onclick = ()=>{
+ fullPromptText.focus({preventScroll:true});
+ fullPromptText.select();
+};
 copyBtn.onclick = copyOutput;
 copyBtn2.onclick = copyOutput;
+copyFullPromptBtn.onclick = copyOutput;
 
 downloadRefBtn.onclick = async ()=>{
  const p = currentPreset();
@@ -1751,7 +1857,7 @@ saveScratchForm.onsubmit=async event=>{
 scratchNameInput.oninput=()=>scratchNameInput.setCustomValidity("");
 librarySearch.oninput=renderPresetNavigation;
 document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter"){event.preventDefault();copyOutput();}});
-output.addEventListener("input",()=>{charCount.textContent=output.value.length+" chars";});
+fullPromptText.addEventListener("input",()=>{updateOutputText(fullPromptText.value);});
 sortMode.value = ui.sortMode;
 boot();
 </script>
